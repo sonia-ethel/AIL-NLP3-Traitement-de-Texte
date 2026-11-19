@@ -20,7 +20,7 @@ Décrit le corpus tel que vous l'avez reçu, puis tel que vous l'avez préparé.
 | Tâche retenue | Classification de texte : prédire la catégorie d'un ticket (équipe de destination). Priorité : à décider |
 | Colonne cible | `categorie` (principale), `priorite` (secondaire) |
 | Nombre de classes | 6 catégories après normalisation (26 écritures différentes dans le fichier brut) ; 3 priorités |
-| Répartition | À calculer après normalisation des catégories. Priorités : normale 1 484, haute 842, basse 734 |
+| Répartition | acces 870 (28,4 %), logiciel 669 (21,9 %), reseau 563 (18,4 %), materiel 442 (14,4 %), demande 309 (10,1 %), facturation 207 (6,8 %), après normalisation de 26 écritures (espaces, casse, accents)|
 
 Si vous traitez la priorité en plus de la catégorie, dites si vous en faites deux tâches séparées ou une seule, et pourquoi.
 
