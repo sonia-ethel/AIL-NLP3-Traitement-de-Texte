@@ -1,0 +1,1 @@
+experience,representation,dimension,modele,hyperparametres,split,seed,f1_macro,f1_micro,precision,rappel,temps_entrainement_s,temps_inference_ms_par_doc,ecart_baseline,commentaire baseline,aucune,-,classe majoritaire,-,test,,,,,,,,0,point de comparaison 1,tf-idf,,,,test,,,,,,,,,
