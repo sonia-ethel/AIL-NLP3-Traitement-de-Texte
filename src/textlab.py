@@ -39,3 +39,13 @@ MOTIF_MATRICULE = r"EMP-\d{5}"
 def masquer_matricules(texte):
     """Remplace chaque matricule (EMP- suivi de 5 chiffres) par <MATRICULE>."""
     return re.sub(MOTIF_MATRICULE, "<MATRICULE>", texte)
+
+
+VOIES = r"(?i:rue|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|route|quai|cours)"
+MOTIF_ADRESSE = (r"\b\d{1,4}(?:\s?(?:bis|ter))?,?\s+" + VOIES
+                 + r"\s+[^,<\n]+?,\s*\d{5}\s+[A-ZÀ-Ý][\wÀ-ÿ'-]*(?:[ -][A-ZÀ-Ý][\wÀ-ÿ'-]*)*")
+
+
+def masquer_adresses(texte):
+    """Remplace chaque adresse postale (numéro, voie, nom, code postal, ville) par <ADRESSE>."""
+    return re.sub(MOTIF_ADRESSE, "<ADRESSE>", texte)
