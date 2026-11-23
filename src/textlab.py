@@ -23,3 +23,19 @@ MOTIF_EMAIL = r"[\w.-]+@[\w.-]+\.\w+"
 def masquer_emails(texte):
     """Remplace chaque adresse mail par l'étiquette <EMAIL>."""
     return re.sub(MOTIF_EMAIL, "<EMAIL>", texte)
+
+
+MOTIF_TEL = r"\b0[67](?: \d{2}){4}\b"
+
+
+def masquer_telephones(texte):
+    """Remplace chaque numéro de mobile (06 ou 07, par paires séparées d'espaces) par <TEL>."""
+    return re.sub(MOTIF_TEL, "<TEL>", texte)
+
+
+MOTIF_MATRICULE = r"EMP-\d{5}"
+
+
+def masquer_matricules(texte):
+    """Remplace chaque matricule (EMP- suivi de 5 chiffres) par <MATRICULE>."""
+    return re.sub(MOTIF_MATRICULE, "<MATRICULE>", texte)
