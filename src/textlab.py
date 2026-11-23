@@ -13,3 +13,13 @@ def sans_accents(texte):
 def normaliser_categorie(valeur):
     """Ramène une catégorie écrite n'importe comment à sa forme officielle."""
     return sans_accents(valeur.strip().lower())
+
+
+import re
+
+MOTIF_EMAIL = r"[\w.-]+@[\w.-]+\.\w+"
+
+
+def masquer_emails(texte):
+    """Remplace chaque adresse mail par l'étiquette <EMAIL>."""
+    return re.sub(MOTIF_EMAIL, "<EMAIL>", texte)
