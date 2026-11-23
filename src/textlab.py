@@ -49,3 +49,34 @@ MOTIF_ADRESSE = (r"\b\d{1,4}(?:\s?(?:bis|ter))?,?\s+" + VOIES
 def masquer_adresses(texte):
     """Remplace chaque adresse postale (numéro, voie, nom, code postal, ville) par <ADRESSE>."""
     return re.sub(MOTIF_ADRESSE, "<ADRESSE>", texte)
+
+
+# Mots que spaCy prend pour des personnes alors que ce sont des formules (observés le 23/11)
+MOTS_PAS_NOMS = {"bonjour", "re-bonjour", "bonne", "bonne journee", "cordialement", "cdlt", "mrci", "jne"}
+
+
+def est_un_vrai_nom(ent):
+    """Garde une entité PER de spaCy sauf si c'est une formule de politesse ou un nom de salle."""
+    if ent.label_ != "PER":
+        return False
+    if sans_accents(ent.text.strip().lower()) in MOTS_PAS_NOMS:
+        return False
+    if ent.start > 0 and ent.doc[ent.start - 1].lower_ == "salle":
+        return False
+    return True
+
+
+def masquer_noms(doc):
+    """Remplace les vrais noms d'un texte déjà analysé par spaCy par <NOM>."""
+    texte = doc.text
+    for ent in reversed(doc.ents):
+        if est_un_vrai_nom(ent):
+            texte = texte[:ent.start_char] + "<NOM>" + texte[ent.end_char:]
+    return texte
+
+
+def retirer_html(texte):
+    """Remplace les balises HTML (<br>, </div>...) et &nbsp; par un espace.
+    Les balises HTML sont en minuscules : nos étiquettes (<EMAIL>, <NOM>...) ne sont pas touchées."""
+    texte = re.sub(r"</?[a-z][a-z0-9]*\b[^>]*>", " ", texte)
+    return texte.replace("&nbsp;", " ")
