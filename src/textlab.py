@@ -80,3 +80,19 @@ def retirer_html(texte):
     Les balises HTML sont en minuscules : nos étiquettes (<EMAIL>, <NOM>...) ne sont pas touchées."""
     texte = re.sub(r"</?[a-z][a-z0-9]*\b[^>]*>", " ", texte)
     return texte.replace("&nbsp;", " ")
+
+
+def masquer_formats(texte):
+    """Applique les masquages à format fixe puis retire le HTML (tout ce qui se fait avant spaCy)."""
+    texte = masquer_emails(texte)
+    texte = masquer_telephones(texte)
+    texte = masquer_matricules(texte)
+    texte = masquer_adresses(texte)
+    return retirer_html(texte)
+
+
+def anonymiser(textes, nlp):
+    """Anonymise une liste de textes avec toute la chaîne : formats fixes, HTML, puis noms via spaCy."""
+    avant_spacy = [masquer_formats(t) for t in textes]
+    docs = nlp.pipe(avant_spacy)
+    return [masquer_noms(doc) for doc in docs]
