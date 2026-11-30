@@ -1,5 +1,7 @@
-pandas>=2.2
-numpy>=1.26
-scikit-learn>=1.5
-spacy>=3.7
-matplotlib>=3.8
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+spacy==3.8.18
+matplotlib==3.11.2
+ipykernel==7.4.0
+fr_core_news_md @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl
