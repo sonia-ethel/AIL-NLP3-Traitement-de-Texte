@@ -17,7 +17,10 @@ L'anonymisation complète est regroupée dans la fonction `anonymiser_tout` (`sr
 | 7 | Annuaire des noms (`construire_annuaire`, `masquer_annuaire`) | Noms repérés dans les messages bien écrits (entités spaCy, mot à majuscule après `<NOM>`, lignes « Prénom Nom »), moins les mots vus en minuscules et les exclusions ; masqués partout, quelle que soit la casse → `<NOM>` | Les noms que spaCy rate ailleurs (messages en minuscules ou en majuscules, signatures) |
 | 8 | Nom de famille après `<NOM>` (`masquer_apres_nom`) | Mot écrit « Dupont » ou « DUPONT » qui suit un `<NOM>`, sauf mot vide de spaCy ou exclusion → `<NOM>` | Les noms de famille laissés quand spaCy n'a pris que le prénom |
 | 9 | « Badge » des messages en majuscules (`masquer_mots_inconnus`) | Dans les messages à plus de 80 % de majuscules seulement : mot absent du vocabulaire des messages bien écrits anonymisés → `<NOM>` | Les noms uniques dans les messages en majuscules |
-| 10 | À faire (nettoyage du texte pour la représentation) | | |
+| 10 | Retrait des copies exactes (niveau corpus) | `drop_duplicates` sur (sujet + message anonymisé, catégorie), avant le découpage | 78 tickets identiques à un autre en tout point |
+| 11 | Unité de texte | `sujet + " | " + message_anon` (colonne `texte`) | Rien : on ajoute le sujet au message |
+| 12 | Tokenisation | `CountVectorizer` / `TfidfVectorizer` par défaut : minuscules, mots d'au moins 2 caractères alphanumériques | Majuscules, ponctuation, mots d'une lettre (« à », « a », « j' »). Les mots composés sont coupés (« week-end » → `week`, `end`) |
+| 13 | Représentation | Candidates : sac de mots, TF-IDF, TF-IDF sans mots vides (spaCy), TF-IDF sans mots vides avec `min_df=2`. Vocabulaire appris sur l'entraînement uniquement | Selon le réglage : mots vides (dont les négations « ne », « pas »), mots vus dans un seul ticket |
 
 Avant le pipeline, sur la cible (pas sur le texte) : normalisation de `categorie` (`normaliser_categorie` : espaces retirés, minuscules, accents retirés). 26 écritures ramenées aux 6 catégories officielles, contrôle par `assert`.
 
@@ -45,14 +48,20 @@ Les traitements « qu'on fait toujours » sont ceux qui méritent le plus d'êtr
 | Badge des messages en majuscules | Dans un message tout en majuscules, un mot inconnu du vocabulaire courant est probablement un nom | Oui : 99 messages concernés (24 en juin). Appliqué seulement à ces messages, car ailleurs il masquerait toutes les fautes de frappe |
 | Une seule recette pour les deux fichiers, dès l'étape 1 | Le modèle doit lire juin comme il a lu mars-mai | Contrôle : la fonction `anonymiser` redonne à l'identique les 3 060 messages traités étape par étape. Pas de fuite : l'anonymisation n'utilise jamais les catégories |
 | Normalisation de la cible | Les 26 écritures ne diffèrent que par les espaces, la casse et les accents | Oui : l'`assert` confirme qu'il ne reste que les 6 catégories officielles |
+| Retrait des copies exactes | Une copie identique en entraînement et en test gonflerait le score | Oui : 181 copies en trop sur le message seul, 110 sur sujet + message, surtout des relances. Seules les 78 copies de même catégorie sont retirées ; la répartition des catégories ne bouge presque pas (acces 28,4 % → 28,6 %). Les 23 textes identiques à catégories différentes sont gardés : ils existeront en juin |
+| Sujet + message | Le message seul ne suffit pas toujours | Oui : quand le message est vide ou dit « cf. objet », le sujet porte l'information (« VPN », « MFA ») |
+| Tokenisation par défaut | Les majuscules et la ponctuation ne portent pas l'équipe | Non vérifié : supposition raisonnable pour la catégorie, mais « URGENT » et « ! » pourraient compter pour la priorité |
+| Retrait des mots vides | Les mots très fréquents n'aident pas | À mesurer à l'étape 3 : 97 mots vides occupent environ 40 % des cases remplies, mais la liste de spaCy contient « ne » et « pas » (négations) |
+| `min_df=2` | Un mot vu dans un seul ticket n'aide pas à généraliser | À mesurer à l'étape 3 : retire plus de la moitié du vocabulaire (1 257 → 563 mots), surtout des fautes et mots rares |
 
 ## Effet mesuré
 
 | Pipeline | Score principal | Écart | Conservé ? |
 | --- | --- | --- | --- |
-| Texte brut | À faire | sans objet | |
-| + nettoyage minimal | À faire | | |
-| + nettoyage complet | À faire | | |
+| Sac de mots (1 354 mots) | À mesurer à l'étape 3 | | |
+| TF-IDF (1 354 mots) | À mesurer à l'étape 3 | | |
+| TF-IDF sans mots vides (1 257 mots) | À mesurer à l'étape 3 | | |
+| TF-IDF sans mots vides, `min_df=2` (563 mots) | À mesurer à l'étape 3 | | |
 
 Si le nettoyage complet ne fait pas mieux que le nettoyage minimal, gardez le minimal : moins de code, moins de suppositions.
 
@@ -82,10 +91,10 @@ Remplacer par un jeton constant plutôt que par du vide : la présence d'une adr
 
 | | |
 | --- | --- |
-| Unité retenue | À faire (ticket entier / premier message / sujet seul) |
-| Pourquoi | |
-| Troncature appliquée | |
-| Documents perdus par la troncature | |
+| Unité retenue | Le ticket entier : sujet + message anonymisé |
+| Pourquoi | Le sujet porte l'information quand le message est vide ou renvoie à l'objet (« cf. objet », « voir objet ») |
+| Troncature appliquée | Aucune |
+| Documents perdus par la troncature | Aucun (messages de 453 caractères au maximum) |
 
 ## Reproduire ce pipeline
 
@@ -95,4 +104,5 @@ pip install -r requirements.txt
 python -m spacy download fr_core_news_md
 # ouvrir notebooks/01_cadrage.ipynb avec le kernel "AIL-NLP3 (venv)", puis Restart et Run All
 # résultat : outputs/anonymise/tickets_anon.csv et outputs/anonymise/tickets_a_classer_anon.csv
+# puis notebooks/02_corpus.ipynb (Restart et Run All) : copies exactes retirées, splits dans outputs/splits/
 ```
