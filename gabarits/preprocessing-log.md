@@ -56,12 +56,16 @@ Les traitements « qu'on fait toujours » sont ceux qui méritent le plus d'êtr
 
 ## Effet mesuré
 
-| Pipeline | Score principal | Écart | Conservé ? |
-| --- | --- | --- | --- |
-| Sac de mots (1 354 mots) | À mesurer à l'étape 3 | | |
-| TF-IDF (1 354 mots) | À mesurer à l'étape 3 | | |
-| TF-IDF sans mots vides (1 257 mots) | À mesurer à l'étape 3 | | |
-| TF-IDF sans mots vides, `min_df=2` (563 mots) | À mesurer à l'étape 3 | | |
+**Effet mesuré (étape 3, validation, régression logistique identique pour toutes) :**
+
+| Représentation | Taille du vocabulaire | F1 macro |
+| --- | --- | --- |
+| Sac de mots | 1 354 | 0,862 |
+| **TF-IDF (retenue)** | 1 354 | **0,880** |
+| TF-IDF sans mots vides | 1 257 | 0,872 |
+| TF-IDF sans mots vides + `min_df=2` | 563 | 0,869 |
+
+Baseline classe majoritaire : 0,074. Retirer les mots vides et les mots rares n'améliore pas le score ; les écarts entre représentations (moins de 2 points, environ 6 tickets) sont faibles.
 
 Si le nettoyage complet ne fait pas mieux que le nettoyage minimal, gardez le minimal : moins de code, moins de suppositions.
 
