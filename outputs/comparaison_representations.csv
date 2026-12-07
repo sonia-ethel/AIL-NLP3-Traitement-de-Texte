@@ -1,0 +1,5 @@
+representation,taille_vocab,accuracy,f1_macro
+tfidf,1354,0.895,0.88
+tfidf sans mots vides,1257,0.89,0.872
+tfidf sans mots vides + min_df=2,563,0.888,0.869
+sac de mots,1354,0.881,0.862
