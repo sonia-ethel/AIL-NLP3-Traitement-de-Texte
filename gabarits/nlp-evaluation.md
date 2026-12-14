@@ -35,7 +35,19 @@ Le choix du moyennage n'est pas neutre : une moyenne micro se laisse porter par 
 | reseau | 82 | 0,924 | 0,890 | 0,907 |
 | **Global (macro)** | 447 | 0,902 | 0,866 | **0,880** (accuracy 0,895) |
 
-**Test : À faire** (une seule fois, avec le modèle final après l'étape 4).
+**Test (448 tickets), modèle final TF-IDF + régression logistique, ouvert une seule fois le 14/12 :**
+
+| Classe | Effectif test | Précision | Rappel | F1 |
+| --- | --- | --- | --- | --- |
+| acces | 128 | 0,916 | 0,938 | 0,927 |
+| demande | 45 | 0,956 | 0,956 | 0,956 |
+| facturation | 29 | 0,952 | 0,690 | 0,800 |
+| logiciel | 98 | 0,903 | 0,949 | 0,925 |
+| materiel | 65 | 0,918 | 0,862 | 0,889 |
+| reseau | 83 | 0,908 | 0,952 | 0,929 |
+| **Global (macro)** | 448 | 0,925 | 0,891 | **0,904** (accuracy 0,917) |
+
+Le test (0,904) est cohérent avec la validation (0,880) : le choix du modèle sur la validation n'a pas surajusté. Facturation garde le même rappel sur les deux jeux (0,70 et 0,69) : c'est une limite stable, pas un accident.
 
 ## Comparaison des représentations
 
@@ -43,28 +55,32 @@ Le cœur du module : montrer ce que chaque représentation apporte, à modèle e
 
 | Représentation | Dimension | Score principal (F1 macro) | Temps d'entraînement | Commentaire |
 | --- | --- | --- | --- | --- |
-| Baseline (classe majoritaire) | sans objet | 0,074 (accuracy 0,286) | sans objet | Point de comparaison : prédit toujours « acces » |
-| Sac de mots | 1 354 | 0,862 | À mesurer | Le moins bon des 4, mais 12 fois la baseline |
-| **TF-IDF** | 1 354 | **0,880** | À mesurer | **Retenu** : meilleur F1 macro |
-| TF-IDF sans mots vides (spaCy) | 1 257 | 0,872 | À mesurer | Retirer les mots vides n'aide pas (ils incluent « ne » et « pas ») |
-| TF-IDF sans mots vides + `min_df=2` | 563 | 0,869 | À mesurer | 2,4 fois moins de mots pour une perte faible |
-| TF-IDF + `class_weight="balanced"` | 1 354 | 0,874 | À mesurer | Non retenu : facturation gagne 2 tickets en rappel (0,700 → 0,767) mais environ 7 fausses alertes de plus (précision 0,913 → 0,719) |
+| Baseline (classe majoritaire) | sans objet | 0,074 (accuracy 0,286) | 0,02 s | Point de comparaison : prédit toujours « acces » |
+| Sac de mots | 1 354 | 0,862 | Non mesuré | Le moins bon des 4 représentations creuses |
+| **TF-IDF** | 1 354 | **0,880** | 0,64 s | **Retenu** : meilleur F1 macro, le plus rapide |
+| TF-IDF sans mots vides (spaCy) | 1 257 | 0,872 | Non mesuré | Retirer les mots vides n'aide pas |
+| TF-IDF sans mots vides + `min_df=2` | 563 | 0,869 | Non mesuré | 2,4 fois moins de mots pour une perte faible |
+| TF-IDF + `class_weight="balanced"` | 1 354 | 0,874 | Non mesuré | Non retenu : 2 tickets de facturation gagnés, environ 7 fausses alertes de plus |
+| Vecteurs spaCy `fr_core_news_md` (moyenne) | 300 | 0,834 | 34 s | Pré-entraîné : −4,6 points ; la moyenne dilue les mots-indices |
+| sentence-transformers multilingue | 384 | 0,765 | 52 s | Pré-entraîné, sans réentraînement : −11,5 points |
 
-Les 4 représentations sont à moins de 2 points d'écart (environ 6 tickets sur 447) : le classement entre elles est fragile, l'écart avec la baseline ne l'est pas.
+Les écarts de moins de 2 points entre représentations creuses ne sont pas significatifs ; les écarts avec les modèles pré-entraînés (4,6 et 11,5 points) le sont.
 
 ## Si vous utilisez un modèle pré-entraîné
 
 Un modèle pré-entraîné n'est pas une réponse, c'est une option à justifier. Comparez-le explicitement à une approche simple, et regardez ce qu'il coûte.
 
-| | Approche simple (TF-IDF + régression logistique) | Modèle pré-entraîné |
-| --- | --- | --- |
-| Score principal | 0,880 (validation) | À faire |
-| Temps d'inférence par ticket | À mesurer | À faire |
-| Taille du modèle | À mesurer | À faire |
-| Explicable au métier ? | À montrer (poids de chaque mot par catégorie) | À faire |
-| Données envoyées à un tiers ? | Non : tout tourne en local | À faire |
+| | Approche simple (TF-IDF) | Vecteurs spaCy | sentence-transformers |
+| --- | --- | --- | --- |
+| Score principal (F1 macro, validation) | **0,880** | 0,834 | 0,765 |
+| Temps d'inférence par ticket | 0,045 ms | 0,26 ms | 17,1 ms |
+| Taille du modèle | 0,1 Mo | 24 Mo | 471 Mo |
+| Explicable au métier ? | Oui : 10 mots les plus lourds par catégorie (badge, facture, vpn...), avec une limite : des mots de style pèsent aussi (nous, pour, me) | Non : 300 nombres sans sens pris un par un | Non : 384 nombres sans sens pris un par un |
+| Données envoyées à un tiers ? | Non | Non : modèle installé à l'étape 1 | Non : modèle téléchargé une fois depuis Hugging Face, aucun ticket envoyé |
 
-La dernière ligne compte : un corpus de tickets support contient des données personnelles, même après anonymisation.
+Sur les groupes difficiles (accuracy, validation), les pré-entraînés ne gagnent nulle part : messages de 40 caractères ou moins (20 tickets) : TF-IDF 0,30, spaCy 0,25, sentence-transformers 0,25 (baseline 0,35) ; anglais (filet, 18 tickets) : TF-IDF 0,833, sentence-transformers 0,778, spaCy 0,722. 
+
+**Conclusion : le modèle pré-entraîné n'est pas justifié ici**, car il coûte plus pour faire moins bien. Piste non testée : réentraîner (fine-tuning) un modèle sur les tickets.
 
 ## Ce que la métrique ne dit pas
 

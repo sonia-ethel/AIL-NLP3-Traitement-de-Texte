@@ -1,0 +1,5 @@
+representation,dimension,modele,hyperparametres,split,seed,f1_macro,f1_micro,precision,rappel,temps_entrainement_s,temps_inference_ms_par_doc,taille_mo
+tfidf,1354,régression logistique,max_iter=2000,validation,42,0.88,0.895,0.902,0.866,0.64,0.045,0.1
+vecteurs spaCy,300,StandardScaler + régression logistique,max_iter=2000,validation,42,0.834,0.861,0.831,0.841,33.96,0.26,24.0
+sentence-transformers,384,StandardScaler + régression logistique,max_iter=2000,validation,42,0.765,0.79,0.768,0.766,52.45,17.115,470.6
+baseline,-,classe majoritaire,-,validation,42,0.074,0.286,0.048,0.167,0.02,0.001,0.0
